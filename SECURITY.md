@@ -10,7 +10,7 @@ Only the latest release gets security fixes.
 
 ## What TaskbarLed touches
 
-TaskbarLed runs as you, without administrator rights. It does not update itself. On Windows it makes no network requests.
+TaskbarLed runs as you, without administrator rights. It does not update itself. On Windows its only network request is the **update check**: once a day, a release build asks GitHub's public API (`api.github.com/repos/llorenzojorge/TaskbarLed/releases/latest`) whether a newer version is out. The request carries a generic `TaskbarLed` User-Agent and nothing about you, your sessions or your settings. If there is a newer version, TaskbarLed shows a notification and a menu item that opens the release page; it never downloads or installs anything. Turn it off with **Tell me about new versions** in the menu. Development builds never check.
 
 On macOS, the Octo integration uses authenticated loopback TCP to read session status. The panel uses the local holder token solely for that handshake and does not log or store it. The Mac panel reads the local Antigravity conversation index and limited portions of local Codex logs for session names, parent links and turn status. It does not save those records.
 

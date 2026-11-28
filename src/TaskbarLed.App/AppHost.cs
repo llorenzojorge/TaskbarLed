@@ -13,6 +13,7 @@ using TaskbarLed.Core.Presentation;
 using TaskbarLed.Core.Sessions;
 using TaskbarLed.Core.Settings;
 using TaskbarLed.Core.Sources;
+using TaskbarLed.Core.Updates;
 using TaskbarLed.Core.Visibility;
 using TaskbarLed.Platform.Windows.Audio;
 using TaskbarLed.Platform.Windows.Ipc;
@@ -57,8 +58,12 @@ public sealed class AppHost : IDisposable
     private readonly DispatcherTimer _frameTimer;
     private readonly DispatcherTimer _pruneTimer;
     private readonly DispatcherTimer _quietTimer;
+    private readonly DispatcherTimer _updateTimer;
+    private readonly UpdateChecker _updates;
 
     private AppSettings _settings;
+    private Version? _availableUpdate;
+    private Version? _announcedUpdate;
     private PanelComposer _composer;
     private TrayIcon? _tray;
     private Task? _pump;
@@ -109,6 +114,8 @@ public sealed class AppHost : IDisposable
         _frameTimer = new DispatcherTimer(FrameInterval, DispatcherPriority.Background, (_, _) => RenderFrame(), Dispatcher.CurrentDispatcher);
         _pruneTimer = new DispatcherTimer(PruneInterval, DispatcherPriority.Background, (_, _) => Prune(), Dispatcher.CurrentDispatcher);
         _quietTimer = new DispatcherTimer(QuietCheckInterval, DispatcherPriority.Background, (_, _) => CheckQuietSessions(), Dispatcher.CurrentDispatcher);
+        _updates = new UpdateChecker(_log);
+        _updateTimer = new DispatcherTimer(UpdateCheck.FirstCheckDelay, DispatcherPriority.Background, (_, _) => _ = CheckForUpdatesAsync(), Dispatcher.CurrentDispatcher);
     }
 
     public void Start()
@@ -142,6 +149,39 @@ public sealed class AppHost : IDisposable
         _frameTimer.Start();
         _pruneTimer.Start();
         _quietTimer.Start();
+
+        // Local builds (0.0.0-dev) have no release to compare with: they never check.
+        if (UpdateChecker.IsReleaseBuild)
+        {
+            _updateTimer.Start();
+        }
+    }
+
+    /// <summary>
+    /// Once a day: is a newer release out? Only tells the user (a notification once per version, and a menu
+    /// item that opens the release page); nothing is downloaded or installed. Off in the menu.
+    /// </summary>
+    private async Task CheckForUpdatesAsync()
+    {
+        _updateTimer.Interval = UpdateCheck.Interval;
+        if (_disposed || !_settings.CheckForUpdates)
+        {
+            return;
+        }
+
+        var newer = await _updates.CheckAsync(_stop.Token);
+        if (_disposed || newer is null)
+        {
+            return;
+        }
+
+        _availableUpdate = newer;
+        if (newer != _announcedUpdate)
+        {
+            _announcedUpdate = newer;
+            _log.Info($"Update available: {UpdateCheck.Label(newer)}.");
+            _tray?.ShowUpdateAvailable(string.Format(_culture, _strings.UpdateBalloon, UpdateCheck.Label(newer)));
+        }
     }
 
     /// <summary>
@@ -161,6 +201,7 @@ public sealed class AppHost : IDisposable
         _frameTimer.Stop();
         _pruneTimer.Stop();
         _quietTimer.Stop();
+        _updateTimer.Stop();
         _hintTimer?.Stop();
         _stop.Cancel();
         _server.Stop();
@@ -170,6 +211,7 @@ public sealed class AppHost : IDisposable
         _overlays.Dispose();
         _sound.Dispose();
         _tray?.Dispose();
+        _updates.Dispose();
         _stop.Dispose();
         _log.Info("Stopped.");
     }
@@ -556,6 +598,8 @@ public sealed class AppHost : IDisposable
         _monitors,
         _settings.StartWithWindows,
         _settings.ClaudeCodeHooksEnabled == true,
+        _settings.CheckForUpdates,
+        _availableUpdate is { } update ? UpdateCheck.Label(update) : null,
         _settings.Language);
     }
 
@@ -591,6 +635,12 @@ public sealed class AppHost : IDisposable
             _settingsStore.Save(_settings);
             EnsureAutoStart();
         },
+        ToggleCheckForUpdates: () =>
+        {
+            _settings = _settings with { CheckForUpdates = !_settings.CheckForUpdates };
+            _settingsStore.Save(_settings);
+        },
+        OpenUpdatePage: UpdateChecker.OpenReleasesPage,
         ToggleClaudeCode: ToggleClaudeCode,
         OpenSettingsFolder: () => Process.Start(new ProcessStartInfo(Path.GetDirectoryName(_settingsStore.FilePath)!) { UseShellExecute = true })?.Dispose(),
         OpenThemesFolder: OpenThemesFolder,
