@@ -47,4 +47,4 @@ Implement `ISessionSource` in a new `TaskbarLed.Sources.<Name>` project, with te
 
 ## Pull requests
 
-Describe what changed and how you verified it. For visual changes, include before-and-after images; `--render-demo` makes them for you.
+Keep each pull request to one subject (two or three closely related ones at most); split bigger work into a series. Describe what changed, how you verified it, and what a Windows user with default settings sees differently (ideally nothing). For visual changes, include before-and-after images; `--render-demo` makes them for you.

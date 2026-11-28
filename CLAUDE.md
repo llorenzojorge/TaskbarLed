@@ -81,6 +81,10 @@ These are the maintainer's decisions about what TaskbarLed is. A pull request th
 - In edit mode the panel can be dragged anywhere; where it is dropped sets the placement (`PanelLayout.MoveTo`: on the taskbar, just above it, or free). Escape restores everything.
 - A chat only opened and read, with no event for `IdleTabMinutes` (3), loses its tab until its next event (`PanelTabs.Shown`). Running, waiting and finished-but-unseen sessions always keep theirs.
 
+**Who decides what:**
+- **macOS belongs to its contributor (`briito-yuri`).** The maintainer has no Mac and cannot test it. The Mac app (`TaskbarLed.App.Avalonia`, `Platform.Mac`, Mac packaging and docs) is decided and tested by that contributor: its default look, Mac-only features, automatic sizing. The rules on this page still apply on the Mac: when the panel shows, resizing only in edit mode, themes, text, tests and pull request size. Each Mac pull request says what was tested on a real Mac.
+- **Windows, shared code and releases belong to the maintainer.** Contributors do not change the version, the "Released" line above, tags or the release workflow.
+
 **Both platforms:**
 - Shared code (`Core`, `Sources.*`, the settings model, `src/TaskbarLed.App/Themes`) serves Windows and macOS. A Mac feature that needs a shared change keeps Windows' defaults identical, and the pull request says what Windows users see differently (ideally nothing) with `--render-demo` images.
 - A platform-only feature lives in that platform's app project. Do not reach into the other app's folder (no file links from `TaskbarLed.App` into `TaskbarLed.App.Avalonia` or back); put files both apps use in the neutral `assets/` folder at the repository root and link them from each project.
@@ -89,6 +93,20 @@ These are the maintainer's decisions about what TaskbarLed is. A pull request th
 - One definition per theme for both platforms: values only, in the `Led.*` keys documented at the top of `Matrix.xaml` and one line in `ThemeCatalog`. Most themes change colors and typography, not the layout.
 - Never branch on a theme id in code or XAML (`theme.Id == "LineMap"`). A theme that needs something different asks for it with a documented, optional key (for example a `Led.ShowRoutes` boolean or a `Led.RouteBrushes` list) that every other theme simply leaves out.
 - No colors written in panel XAML or code: every color comes from a `Led.*` resource.
+- A new built-in theme comes in its own pull request. It works on Windows and the Mac, includes its `--render-demo` image, and is accepted by the maintainer.
+
+**Menu and settings:**
+- An option most users would change goes in the tray menu, in both languages. Fine-tuning values (like `idleTabMinutes`) may live only in `settings.json`, documented in the README.
+- Appearance options (panel style, theme, background opacity, top bar) are grouped in one **Appearance** / **Aparência** submenu instead of adding items to the top of the menu.
+
+**Agents:**
+- Other agents and orchestrators (Octo, Codex, Antigravity, the generic `agent` hook) are **on by default on both platforms**, so someone who starts using one sees it without setup. When an agent is not installed, its reader costs nothing noticeable: it polls no faster than the existing timers and skips paths that do not exist. Every reader is listed in `SECURITY.md`. A local token used only to talk to the agent on the same machine (Octo's loopback handshake) is fine by default; account credentials (API keys, cloud sign-in tokens) are still opt-in and off by default.
+
+**Network:** none. No feature contacts the internet (no update checks, telemetry or APIs). An exception needs the maintainer's approval in an issue *before* any code is written.
+
+**Languages:** English and Portuguese. A pull request that only adds a language (every strings record, both apps) is welcome.
+
+**Pull request size:** one subject per pull request, two or three closely related ones at most. A new theme, a new feature and a fix are separate pull requests. Split big work into a series of small pull requests, each one building, passing tests and leaving `main` usable. A pull request that mixes unrelated subjects is sent back to be split.
 
 **Text and logic:**
 - Every word a user reads comes from `TickerStrings` (Core), `ActivityStrings` (ClaudeCode), `UiStrings` (App) or `MacUiStrings` (Avalonia), in English and Portuguese. Never `culture == "pt" ? "…" : "…"` in a view model.
