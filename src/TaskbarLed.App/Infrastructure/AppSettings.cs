@@ -10,6 +10,9 @@ public sealed record AppSettings
     /// <summary>Start with Windows. On by default (requirement RF15); the tray menu turns it off.</summary>
     public bool StartWithWindows { get; init; } = true;
 
+    /// <summary>Check once a day whether a newer release is out, and say so (never installs). On by default; the tray menu turns it off.</summary>
+    public bool CheckForUpdates { get; init; } = true;
+
     /// <summary>Null until the user answers the "connect to Claude Code?" prompt.</summary>
     public bool? ClaudeCodeHooksEnabled { get; init; }
 

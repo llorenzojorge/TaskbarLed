@@ -45,7 +45,7 @@ You can switch to a click-through mini panel, alerts only, or nothing at all. Ex
 - **Seventeen themes, switched live.** Claude Code by default, plus terminals, retro LCDs, light and dark cards, or [your own](#make-your-own-theme) from a small JSON file.
 - **English and Portuguese.** Follows Windows by default, or pick one in the menu.
 - **Works everywhere Claude Code runs.** Desktop app, CLI and IDE extensions (VS Code, JetBrains) share the same hooks.
-- **Light and private.** Event driven, about 60 MB of RAM, and nothing ever leaves your machine.
+- **Light and private.** Event driven, about 60 MB of RAM, and nothing about you leaves your machine (the only request is a daily check for a new version, which you can turn off).
 
 ## Themes
 
@@ -162,7 +162,7 @@ Claude Code hook ──stdin──▶ TaskbarLed.Hook.exe ──named pipe──
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
 
-**Privacy:** TaskbarLed makes no network requests. Events travel over a named pipe that only your Windows user can open. What it reads and writes, and how to report a vulnerability, is in [SECURITY.md](SECURITY.md).
+**Privacy:** TaskbarLed's only network request is a daily check for a new version on GitHub (it never downloads or installs anything; turn it off with **Tell me about new versions**). Events travel over a named pipe that only your Windows user can open. What it reads and writes, and how to report a vulnerability, is in [SECURITY.md](SECURITY.md).
 
 ## Limitations
 

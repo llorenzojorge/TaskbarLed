@@ -14,6 +14,8 @@ public sealed record TrayState(
     IReadOnlyList<MonitorInfo> Monitors,
     bool StartWithWindows,
     bool ClaudeCodeConnected,
+    bool CheckForUpdates,
+    string? AvailableUpdate,
     string Language);
 
 /// <summary>What the tray menu can ask the app to do.</summary>
@@ -30,6 +32,8 @@ public sealed record TrayCommands(
     Action<string> SelectLanguage,
     Action ToggleHideWhenIdle,
     Action ToggleStartWithWindows,
+    Action ToggleCheckForUpdates,
+    Action OpenUpdatePage,
     Action ToggleClaudeCode,
     Action OpenSettingsFolder,
     Action OpenThemesFolder,
@@ -50,6 +54,8 @@ public sealed class TrayIcon : IDisposable
     private readonly TrayCommands _commands;
     private SessionStatus _status = (SessionStatus)(-1);
     private bool _keepOpen;
+    private bool _balloonIsUpdate;
+    private System.Drawing.Font? _boldFont;
 
     public TrayIcon(UiStrings strings, Func<TrayState> state, TrayCommands commands)
     {
@@ -73,6 +79,13 @@ public sealed class TrayIcon : IDisposable
             if (e.Button == MouseButtons.Left)
             {
                 _commands.OpenClaude();
+            }
+        };
+        _icon.BalloonTipClicked += (_, _) =>
+        {
+            if (_balloonIsUpdate)
+            {
+                _commands.OpenUpdatePage();
             }
         };
         SetStatus(SessionStatus.Idle);
@@ -102,14 +115,25 @@ public sealed class TrayIcon : IDisposable
     /// <summary>The menu opened (true) or closed (false). While it is open the panel stays on screen as a live preview.</summary>
     public event EventHandler<bool>? MenuVisibilityChanged;
 
-    public void ShowError(string message) =>
+    public void ShowError(string message)
+    {
+        _balloonIsUpdate = false;
         _icon.ShowBalloonTip(5000, _strings.Tooltip, message, ToolTipIcon.Warning);
+    }
+
+    /// <summary>A newer release is out: one notification; clicking it opens the release page.</summary>
+    public void ShowUpdateAvailable(string message)
+    {
+        _balloonIsUpdate = true;
+        _icon.ShowBalloonTip(10000, _strings.Tooltip, message, ToolTipIcon.Info);
+    }
 
     public void Dispose()
     {
         _icon.Visible = false;
         _icon.Dispose();
         _menu.Dispose();
+        _boldFont?.Dispose();
         foreach (var icon in _icons.Values)
         {
             icon.Dispose();
@@ -120,6 +144,15 @@ public sealed class TrayIcon : IDisposable
     {
         var state = _state();
         _menu.Items.Clear();
+
+        // A newer release first, where it is seen; it opens the release page (nothing is installed).
+        if (state.AvailableUpdate is { } update)
+        {
+            var item = new ToolStripMenuItem(string.Format(CultureInfo.CurrentCulture, _strings.UpdateAvailable, update), null, (_, _) => _commands.OpenUpdatePage());
+            item.Font = _boldFont ??= new System.Drawing.Font(item.Font, System.Drawing.FontStyle.Bold);
+            _menu.Items.Add(item);
+            _menu.Items.Add(new ToolStripSeparator());
+        }
 
         if (state.IsEditing)
         {
@@ -210,6 +243,7 @@ public sealed class TrayIcon : IDisposable
         _menu.Items.Add(monitorMenu);
         _menu.Items.Add(Check(_strings.HideWhenIdle, state.Panel.HideWhenIdle, _commands.ToggleHideWhenIdle));
         _menu.Items.Add(Check(_strings.StartWithWindows, state.StartWithWindows, _commands.ToggleStartWithWindows));
+        _menu.Items.Add(Check(_strings.CheckForUpdates, state.CheckForUpdates, _commands.ToggleCheckForUpdates));
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add(new ToolStripMenuItem(state.ClaudeCodeConnected ? _strings.DisconnectClaudeCode : _strings.ConnectClaudeCode, null, (_, _) => _commands.ToggleClaudeCode()));
         _menu.Items.Add(new ToolStripMenuItem(_strings.OpenSettingsFolder, null, (_, _) => _commands.OpenSettingsFolder()));

@@ -102,7 +102,7 @@ These are the maintainer's decisions about what TaskbarLed is. A pull request th
 **Agents:**
 - Other agents and orchestrators (Octo, Codex, Antigravity, the generic `agent` hook) are **on by default on both platforms**, so someone who starts using one sees it without setup. When an agent is not installed, its reader costs nothing noticeable: it polls no faster than the existing timers and skips paths that do not exist. Every reader is listed in `SECURITY.md`. A local token used only to talk to the agent on the same machine (Octo's loopback handshake) is fine by default; account credentials (API keys, cloud sign-in tokens) are still opt-in and off by default.
 
-**Network:** none. No feature contacts the internet (no update checks, telemetry or APIs). An exception needs the maintainer's approval in an issue *before* any code is written.
+**Network:** one exception, approved by the maintainer on 2026-11-28: the **update check** (`UpdateCheck` in Core, `UpdateChecker` in the app). Once a day a release build asks GitHub's public "latest release" API whether a newer version is out and, if so, tells the user (one notification per version and a bold item at the top of the menu that opens the release page). It MUST NOT download, install or replace anything by itself; it sends nothing about the user (generic User-Agent, no settings, no session data); it opens only the fixed `UpdateCheck.ReleasesPage` URL, never a URL from the response; development builds (`0.0.0-dev`) never check; the menu item "Tell me about new versions" turns it off. Any other network use (telemetry, APIs, downloads) needs the maintainer's approval in an issue *before* any code is written. The Mac app should offer the same check by reusing `UpdateCheck`.
 
 **Languages:** English and Portuguese. A pull request that only adds a language (every strings record, both apps) is welcome.
 
@@ -123,7 +123,7 @@ The threat model and what users are promised are in [SECURITY.md](SECURITY.md); 
 - **Only open paths the app chose, or validated ones.** Transcript paths come from payloads: `TranscriptTail.IsLocalTranscript` refuses network and non-`.jsonl` paths (a UNC path would send the user's Windows credentials to that server).
 - **Start processes by full path** (`explorer.exe` from the Windows folder). A bare name is also searched in the current directory, which can be a project an agent is working in.
 - **The hook command is run by a shell.** `ClaudeCodeHookInstaller` refuses an install path containing `"`, `$` or a backtick.
-- **No network, no credentials, no payload contents in the log.**
+- **No network except the update check** (see Product rules → Network), **no credentials, no payload contents in the log.**
 
 ## Conventions
 
